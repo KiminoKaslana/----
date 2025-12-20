@@ -26,6 +26,7 @@ const { Text } = Typography;
 interface FileListProps {
   items: FileItem[];
   onNavigate: (path: string) => void;
+  onDelete?: (file: FileItem) => void;
 }
 
 // 工具函数：格式化文件大小
@@ -150,7 +151,7 @@ const getFileIcon = (filename: string, isDirectory: boolean) => {
   return <FileOutlined style={{ ...iconStyle, color: '#8c8c8c' }} />;
 };
 
-const FileList: React.FC<FileListProps> = ({ items, onNavigate }) => {
+const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
   const [mediaPlayerVisible, setMediaPlayerVisible] = useState(false);
   const [currentMedia, setCurrentMedia] = useState<MediaState | null>(null);
 
@@ -273,7 +274,7 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate }) => {
     {
       title: '操作',
       key: 'actions',
-      width: 100,
+      width: 180,
       align: 'center',
       onHeaderCell: () => ({
         style: { paddingLeft: '24px', paddingRight: '24px' }
@@ -282,18 +283,33 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate }) => {
         if (record.isDirectory) return null;
 
         return (
-          <Button
-            type="link"
-            icon={<DownloadOutlined />}
-            size="small"
-            onClick={(e) => handleDownload(e, record)}
-          >
-            下载
-          </Button>
+          <Space>
+            <Button
+              type="link"
+              icon={<DownloadOutlined />}
+              size="small"
+              onClick={(e) => handleDownload(e, record)}
+            >
+              下载
+            </Button>
+            <Button
+              type="link"
+              danger
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (window.confirm(`确定要删除文件“${record.name}”吗？`)) {
+                  onDelete && onDelete(record);
+                }
+              }}
+            >
+              删除
+            </Button>
+          </Space>
         );
       },
     },
-  ], [handleDownload]);
+  ], [handleDownload, onDelete]);
 
   // 表格行配置
   const rowConfig: TableProps<FileItem>['onRow'] = useCallback((record: any) => ({

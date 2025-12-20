@@ -12,6 +12,7 @@ async function persistAuthToken(token) {
   const cache = await caches.open(TOKEN_CACHE_NAME);
   if (token) {
     await cache.put(TOKEN_CACHE_KEY, new Response(token, { headers: { 'Content-Type': 'text/plain' } }));
+    console.log('[SW] token persisted to cache');
   } else {
     await cache.delete(TOKEN_CACHE_KEY);
   }
@@ -22,6 +23,12 @@ async function restoreAuthToken() {
   const match = await cache.match(TOKEN_CACHE_KEY);
   authToken = match ? await match.text() : null;
   console.log('[SW] token restored from cache:', authToken ? 'set' : 'empty');
+}
+
+async function GetToken() {
+  if (authToken) return authToken;
+  await restoreAuthToken();
+  return authToken;
 }
 
 self.addEventListener('message', (event) => {
@@ -66,18 +73,30 @@ function cloneRequestWithAuth(request, token) {
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     // 仅在需要时克隆 body；某些环境可能需要 duplex
-    try { init.body = request.clone().body; } catch {}
-    try { init.duplex = 'half'; } catch {}
+    try { init.body = request.clone().body; } catch { }
+    try { init.duplex = 'half'; } catch { }
   }
 
   return new Request(request.url, init);
 }
 
-function shouldAttachAuth(request) {
+async function shouldAttachAuth(request) {
   try {
+    if (!await GetToken()) {
+      console.warn('[SW] no auth token available for request:', request.url);
+      return false; // 无 token，走默认流程
+    }
+
     const url = new URL(request.url);
 
     const isSameOrigin = url.origin === self.location.origin;
+
+    // 方法
+    const isGetOrHead = request.method === 'GET' || request.method === 'HEAD';
+    if (!isGetOrHead) {
+      console.log('[SW] skip non-GET/HEAD request:', request.method, request.url);
+      return false;
+    }
 
     // 登录相关（仅同源）
     const isLoginPage = isSameOrigin && (url.pathname === '/login' || url.pathname === '/login/');
@@ -119,18 +138,13 @@ self.addEventListener('fetch', (event) => {
     console.log('[SW] fetch media:', url.href, 'mode:', request.mode);
   }
 
-  if (!shouldAttachAuth(request)) {
-    return; // 走默认流程
-  }
-
-  if (!authToken) {
-    console.warn('[SW] no auth token available for request:', request.url);
-    return; // 无 token，走默认流程
-  }
-
   event.respondWith((async () => {
     try {
-      const authRequest = cloneRequestWithAuth(request, authToken);
+      if (!await shouldAttachAuth(request)) {
+        return fetch(request); // 走默认流程
+      }
+
+      const authRequest = cloneRequestWithAuth(request, await GetToken());
       if (request.mode === 'no-cors') {
         console.log('[SW] injecting Authorization for no-cors request:', request.url);
       }

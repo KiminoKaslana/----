@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Layout, Button, Space, Typography } from 'antd';
+import { Layout, Button, Space, Typography, message } from 'antd';
 import { UserOutlined, SettingOutlined, LogoutOutlined, ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
-import Breadcrumb from './Breadcrumb';
+import CheshireBreadcrumb from './CheshireBreadcrumb';
+import { filesApi } from '../services/api';
 
 const { Header: AntHeader } = Layout;
 const { Title } = Typography;
@@ -27,6 +28,8 @@ const Header: React.FC<HeaderProps> = ({
 }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleLogout = () => {
     logout();
@@ -35,6 +38,33 @@ const Header: React.FC<HeaderProps> = ({
 
   const handleSettings = () => {
     navigate('/settings');
+  };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setIsUploading(true);
+    try {
+      const res = await filesApi.uploadFile(`${currentPath}/${file.name}`, file);
+      if (res) {
+        message.success('上传成功');
+        onReload && onReload();
+      } else {
+        message.error('上传失败');
+      }
+    } catch (err: any) {
+      message.error(err?.message || '上传失败');
+    } finally {
+      setIsUploading(false);
+      // 重置 input 以便可以选择同一文件再次上传
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
   };
 
   return (
@@ -54,10 +84,15 @@ const Header: React.FC<HeaderProps> = ({
         padding: '0 24px',
         height: 64
       }}>
-        <Space>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '16px'
+        }}>
           <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => navigate('/')}>
             <img src="/icon/柴郡.jpg" alt="Logo" style={{ width: 32, height: 32, marginRight: 8, borderRadius: '25%' }} />
-            <Title level={3} style={{ margin: 0 }}>柴郡网盘</Title>
+            <Title level={3} style={{ margin: 0, textWrap: 'nowrap' }}>柴郡网盘</Title>
           </div>
           <Button
             icon={<ArrowLeftOutlined />}
@@ -66,6 +101,15 @@ const Header: React.FC<HeaderProps> = ({
           >
             返回上级
           </Button>
+          <Button type="primary" loading={isUploading} onClick={handleUploadClick}>
+            上传文件
+          </Button>
+          <input
+            type="file"
+            ref={fileInputRef}
+            style={{ display: 'none' }}
+            onChange={handleFileChange}
+          />
           <Button
             icon={<ReloadOutlined />}
             onClick={onReload}
@@ -75,17 +119,18 @@ const Header: React.FC<HeaderProps> = ({
           {showNavigation && onNavigate && (
             <div style={{
               borderBottom: '1px solid #e8e8e8',
-              padding: '12px 60px',
-              backgroundColor: '#fafafa'
+              padding: '10px 10px',
+              backgroundColor: '#fafafa',
+              display: "inline-flex",
+              maxHeight: '100%'
             }}>
-
-              <Breadcrumb currentPath={currentPath} onNavigate={onNavigate} />
+              <CheshireBreadcrumb currentPath={currentPath} onNavigate={onNavigate} />
             </div>
           )}
-        </Space>
+        </div>
         <Space>
           {user && (
-            <span>
+            <span style={{ textWrap: 'nowrap' }}>
               <UserOutlined style={{ marginRight: 4 }} />
               {user.username}
             </span>

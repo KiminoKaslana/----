@@ -1,5 +1,5 @@
 import React from 'react';
-import { Breadcrumb as AntBreadcrumb } from 'antd';
+import { Breadcrumb } from 'antd';
 import { HomeOutlined } from '@ant-design/icons';
 
 interface BreadcrumbProps {
@@ -7,9 +7,9 @@ interface BreadcrumbProps {
   onNavigate: (path: string) => void;
 }
 
-const Breadcrumb: React.FC<BreadcrumbProps> = ({ currentPath, onNavigate }) => {
+const CheshireBreadcrumb: React.FC<BreadcrumbProps> = ({ currentPath, onNavigate }) => {
   const parts = currentPath ? currentPath.split('/').filter(p => p) : [];
-  
+
   const getPathAtIndex = (index: number): string => {
     return parts.slice(0, index + 1).join('/');
   };
@@ -24,8 +24,8 @@ const Breadcrumb: React.FC<BreadcrumbProps> = ({ currentPath, onNavigate }) => {
     },
     ...parts.map((part, index) => ({
       title: (
-        <span 
-          onClick={() => onNavigate(getPathAtIndex(index))} 
+        <span
+          onClick={() => onNavigate(getPathAtIndex(index))}
           style={{ cursor: 'pointer' }}
         >
           {part}
@@ -35,11 +35,14 @@ const Breadcrumb: React.FC<BreadcrumbProps> = ({ currentPath, onNavigate }) => {
   ];
 
   return (
-    <AntBreadcrumb 
-      items={items} 
-      style={{ margin: 0 }}
+    <Breadcrumb
+      items={items}
+      style={{
+        margin: 0,
+        textWrap: 'nowrap',
+      }}
     />
   );
 };
 
-export default Breadcrumb;
+export default CheshireBreadcrumb;

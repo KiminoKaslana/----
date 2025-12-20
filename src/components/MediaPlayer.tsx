@@ -27,7 +27,11 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
 
     let subtitlesControl: any;
 
-    const GetSubtitles = async (fileItem: FileItem) => {
+    const GetSubtitles = async (fileItem: FileItem): Promise<void> => {
+        if (subtitleTracks.length !== 0 && fileItem.name == media.file.name) {
+            return; // 已经获取过字幕且文件未变更
+        }
+
         // 获取视频文件的基础名称（不含扩展名）
         const videoBaseName = fileItem.name.split('.').slice(0, -1).join('.');
         // 常见字幕扩展名
@@ -68,7 +72,7 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
             subtitleTracks = existingSubtitles;
             console.log(`找到 ${subtitleTracks.length} 个同名字幕文件`);
             message.success(`找到 ${subtitleTracks.length} 个字幕文件`);
-            return subtitleTracks;
+            return;
         }
 
         // 否则尝试从视频文件中提取字幕
@@ -146,7 +150,7 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
             ],
         };
 
-        GetSubtitles(media.file);
+        await GetSubtitles(media.file);
         console.log('配置字幕:', subtitleTracks);
 
         let subtitleIcon = "<img src='/icon/字幕.svg' style='width: 24px; height: 24px;' alt='字幕' />";

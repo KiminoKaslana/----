@@ -4,7 +4,7 @@ import { filesApi } from '../services/api';
 import type { DirectoryContent } from '../types';
 import Header from '../components/Header';
 import FileList from '../components/FileList';
-import { Layout, Spin, Alert, Button } from 'antd';
+import { Layout, Spin, Alert, Button, message } from 'antd';
 
 const { Content } = Layout;
 
@@ -47,6 +47,20 @@ const FileBrowser: React.FC = () => {
     }
   };
 
+  const handleDelete = async (file: { path: string; name: string }) => {
+    try {
+      const res = await filesApi.deleteFile(file.path);
+      if (res) {
+        message.success('删除成功');
+        loadDirectory(currentPath);
+      } else {
+        message.error('删除失败');
+      }
+    } catch (err: any) {
+      message.error(err?.message || '删除失败');
+    }
+  };
+
   return (
     <Layout style={{ minHeight: '100vh', backgroundColor: '#f5f5f5aa' }}>
       <Header
@@ -57,14 +71,14 @@ const FileBrowser: React.FC = () => {
         onReload={() => loadDirectory(currentPath)}
         canGoBack={content?.parentPath !== null}
       />
-      <Content style={{ padding: '20px 60px',backgroundColor: 'transparent' }}>
+      <Content style={{ padding: '20px 5%',backgroundColor: 'transparent' }}>
         {isLoading ? (
           <div style={{ textAlign: 'center', padding: '48px' }}>
             <Spin size="large" tip="加载中..." />
           </div>
         ) : error ? (
           <Alert
-            message="加载失败"
+            title="加载失败"
             description={error}
             type="error"
             showIcon
@@ -75,7 +89,7 @@ const FileBrowser: React.FC = () => {
             }
           />
         ) : content ? (
-          <FileList items={content.items} onNavigate={handleNavigate} />
+          <FileList items={content.items} onNavigate={handleNavigate} onDelete={handleDelete} />
         ) : null}
       </Content>
     </Layout>
