@@ -35,10 +35,16 @@ const Login: React.FC = () => {
     }}>
       <Card style={{
         width: 400, boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-        backgroundColor: '#ffffffbb',backdropFilter: 'blur(5px)',
+        backgroundColor: '#ffffffbb', backdropFilter: 'blur(5px)',
       }}>
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
-          <Title level={2}>Cheshire NetDisk</Title>
+          <img src='/images/柴郡大头.jpg' style={{
+            borderRadius: '30%',
+            width: '30%',
+            marginTop: '-50%',
+            boxShadow: '4px 4px 12px rgba(0,0,0,0.6)',
+          }}></img>
+          <Title level={2} style={{ marginTop: '5px' }}>柴郡网盘</Title>
         </div>
         <Form
           name="login"
@@ -70,7 +76,7 @@ const Login: React.FC = () => {
 
           {error && (
             <Form.Item>
-              <Alert message={error} type="error" showIcon />
+              <Alert title={error} type="error" showIcon />
             </Form.Item>
           )}
 

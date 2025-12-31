@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Table, Button, Empty, Space, Typography } from 'antd';
+import { Table, Button, Empty, Space, Typography, Grid } from 'antd';
 import {
   DownloadOutlined,
   FolderOutlined,
@@ -154,6 +154,8 @@ const getFileIcon = (filename: string, isDirectory: boolean) => {
 const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
   const [mediaPlayerVisible, setMediaPlayerVisible] = useState(false);
   const [currentMedia, setCurrentMedia] = useState<MediaState | null>(null);
+  const screens = Grid.useBreakpoint();
+  const isMobile = !screens.md;
 
   // 处理项目点击
   const handleItemClick = useCallback((item: FileItem) => {
@@ -224,57 +226,48 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
   }, [items]);
 
   // 表格列配置
-  const columns: ColumnsType<FileItem> = useMemo(() => [
-    {
+  const columns: ColumnsType<FileItem> = useMemo(() => {
+    const nameColumn: ColumnsType<FileItem>[number] = {
       title: '名称',
       dataIndex: 'name',
       key: 'name',
-      ellipsis: true,
+      ellipsis: !isMobile,
       sorter: (a, b) => a.name.localeCompare(b.name, 'zh-CN'),
       onHeaderCell: () => ({
         style: { paddingLeft: '24px', paddingRight: '24px' }
       }),
       render: (name: string, record: FileItem) => {
         const icon = getFileIcon(name, record.isDirectory);
+        const shouldScroll = isMobile && name.length > 18;
+
+        const nameContent = isMobile ? (
+          <div className="file-name-marquee-container">
+            <div className={shouldScroll ? 'file-name-marquee file-name-marquee--scroll' : 'file-name-marquee'}>
+              <span>{name}</span>
+              {shouldScroll && <span className="file-name-marquee-gap" />}
+              {shouldScroll && <span>{name}</span>}
+              {shouldScroll && <span className="file-name-marquee-gap" />}
+            </div>
+          </div>
+        ) : (
+          <Text ellipsis={{ tooltip: name }}>{name}</Text>
+        );
 
         return (
           <Space>
             <span style={{ padding: '10px', display: 'inline-flex', alignItems: 'center' }}>
               {icon}
             </span>
-            <Text ellipsis={{ tooltip: name }}>{name}</Text>
+            {nameContent}
           </Space>
         );
       },
-    },
-    {
-      title: '大小',
-      dataIndex: 'size',
-      key: 'size',
-      width: 120,
-      align: 'right',
-      sorter: (a, b) => a.size - b.size,
-      onHeaderCell: () => ({
-        style: { paddingLeft: '24px', paddingRight: '24px' }
-      }),
-      render: (size: number, record: FileItem) =>
-        record.isDirectory ? '-' : formatSize(size),
-    },
-    {
-      title: '修改时间',
-      dataIndex: 'lastModified',
-      key: 'lastModified',
-      width: 180,
-      sorter: (a, b) => new Date(a.lastModified).getTime() - new Date(b.lastModified).getTime(),
-      onHeaderCell: () => ({
-        style: { paddingLeft: '24px', paddingRight: '24px' }
-      }),
-      render: (date: string) => formatDate(date),
-    },
-    {
+    };
+
+    const downloadColumn: ColumnsType<FileItem>[number] = {
       title: '操作',
       key: 'actions',
-      width: 180,
+      width: 120,
       align: 'center',
       onHeaderCell: () => ({
         style: { paddingLeft: '24px', paddingRight: '24px' }
@@ -283,33 +276,90 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
         if (record.isDirectory) return null;
 
         return (
-          <Space>
-            <Button
-              type="link"
-              icon={<DownloadOutlined />}
-              size="small"
-              onClick={(e) => handleDownload(e, record)}
-            >
-              下载
-            </Button>
-            <Button
-              type="link"
-              danger
-              size="small"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (window.confirm(`确定要删除文件“${record.name}”吗？`)) {
-                  onDelete && onDelete(record);
-                }
-              }}
-            >
-              删除
-            </Button>
-          </Space>
+          <Button
+            type="link"
+            icon={<DownloadOutlined />}
+            size="small"
+            onClick={(e) => handleDownload(e, record)}
+          >
+            下载
+          </Button>
         );
       },
-    },
-  ], [handleDownload, onDelete]);
+    };
+
+    if (isMobile) {
+      // 移动端：只显示名称和下载按钮
+      return [nameColumn, downloadColumn];
+    }
+
+    // 桌面端：完整信息
+    return [
+      nameColumn,
+      {
+        title: '大小',
+        dataIndex: 'size',
+        key: 'size',
+        width: 120,
+        align: 'right',
+        sorter: (a, b) => a.size - b.size,
+        onHeaderCell: () => ({
+          style: { paddingLeft: '24px', paddingRight: '24px' }
+        }),
+        render: (size: number, record: FileItem) =>
+          record.isDirectory ? '-' : formatSize(size),
+      },
+      {
+        title: '修改时间',
+        dataIndex: 'lastModified',
+        key: 'lastModified',
+        width: 180,
+        sorter: (a, b) => new Date(a.lastModified).getTime() - new Date(b.lastModified).getTime(),
+        onHeaderCell: () => ({
+          style: { paddingLeft: '24px', paddingRight: '24px' }
+        }),
+        render: (date: string) => formatDate(date),
+      },
+      {
+        title: '操作',
+        key: 'actions',
+        width: 180,
+        align: 'center',
+        onHeaderCell: () => ({
+          style: { paddingLeft: '24px', paddingRight: '24px' }
+        }),
+        render: (_: any, record: FileItem) => {
+          if (record.isDirectory) return null;
+
+          return (
+            <Space>
+              <Button
+                type="link"
+                icon={<DownloadOutlined />}
+                size="small"
+                onClick={(e) => handleDownload(e, record)}
+              >
+                下载
+              </Button>
+              <Button
+                type="link"
+                danger
+                size="small"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (window.confirm(`确定要删除文件“${record.name}”吗？`)) {
+                    onDelete && onDelete(record);
+                  }
+                }}
+              >
+                删除
+              </Button>
+            </Space>
+          );
+        },
+      },
+    ];
+  }, [handleDownload, onDelete, isMobile]);
 
   // 表格行配置
   const rowConfig: TableProps<FileItem>['onRow'] = useCallback((record: any) => ({

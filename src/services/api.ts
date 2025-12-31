@@ -104,4 +104,31 @@ export const settingsApi = {
   },
 };
 
+// 用户管理接口（仅管理员可用）
+export const userManagementApi = {
+  // 创建用户
+  createUser: async (data: { Username: string; Password: string; Role: string }) => {
+    const response = await api.post<ApiResponse<null>>('/api/UserManagement/create', data);
+    return response.status >= 200 && response.status < 300;
+  },
+
+  // 更新指定用户密码
+  updatePassword: async (data: { username: string; newPassword: string }) => {
+    const response = await api.put<ApiResponse<null>>('/api/UserManagement/update-password', data);
+    return response.status >= 200 && response.status < 300;
+  },
+
+  // 删除用户
+  deleteUser: async (username: string) => {
+    const response = await api.delete<ApiResponse<null>>(`/api/UserManagement/delete/${encodeURIComponent(username)}`);
+    return response.status >= 200 && response.status < 300;
+  },
+
+  // 获取用户列表
+  listUsers: async () => {
+    const response = await api.get<UserInfo[]>('/api/UserManagement/list');
+    return response.data;
+  },
+};
+
 export default api;

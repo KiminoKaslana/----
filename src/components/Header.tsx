@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { Layout, Button, Space, Typography, message } from 'antd';
+import { Layout, Button, Space, Typography, message, Grid } from 'antd';
 import { UserOutlined, SettingOutlined, LogoutOutlined, ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import CheshireBreadcrumb from './CheshireBreadcrumb';
 import { filesApi } from '../services/api';
@@ -30,6 +30,8 @@ const Header: React.FC<HeaderProps> = ({
   const navigate = useNavigate();
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const screens = Grid.useBreakpoint();
+  const isMobile = !screens.md;
 
   const handleLogout = () => {
     logout();
@@ -67,6 +69,7 @@ const Header: React.FC<HeaderProps> = ({
     }
   };
 
+
   return (
     <div style={{
       position: 'sticky',
@@ -91,8 +94,10 @@ const Header: React.FC<HeaderProps> = ({
           gap: '16px'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => navigate('/')}>
-            <img src="/icon/柴郡.jpg" alt="Logo" style={{ width: 32, height: 32, marginRight: 8, borderRadius: '25%' }} />
-            <Title level={3} style={{ margin: 0, textWrap: 'nowrap' }}>柴郡网盘</Title>
+            <img src="/icon/柴郡.jpg" alt="Logo" style={{ width: 32, height: 32, marginRight: isMobile ? 0 : 8, borderRadius: '25%' }} />
+            {!isMobile && (
+              <Title level={3} style={{ margin: 0, textWrap: 'nowrap' }}>柴郡网盘</Title>
+            )}
           </div>
           <Button
             icon={<ArrowLeftOutlined />}
@@ -116,7 +121,7 @@ const Header: React.FC<HeaderProps> = ({
           >
             刷新
           </Button>
-          {showNavigation && onNavigate && (
+          {showNavigation && onNavigate && !isMobile && (
             <div style={{
               borderBottom: '1px solid #e8e8e8',
               padding: '10px 10px',
@@ -128,20 +133,22 @@ const Header: React.FC<HeaderProps> = ({
             </div>
           )}
         </div>
-        <Space>
-          {user && (
-            <span style={{ textWrap: 'nowrap' }}>
-              <UserOutlined style={{ marginRight: 4 }} />
-              {user.username}
-            </span>
-          )}
-          <Button icon={<SettingOutlined />} onClick={handleSettings}>
-            设置
-          </Button>
-          <Button icon={<LogoutOutlined />} onClick={handleLogout}>
-            退出
-          </Button>
-        </Space>
+        {!isMobile && (
+          <Space>
+            {user && (
+              <span style={{ textWrap: 'nowrap' }}>
+                <UserOutlined style={{ marginRight: 4 }} />
+                {user.username}
+              </span>
+            )}
+            <Button icon={<SettingOutlined />} onClick={handleSettings}>
+              设置
+            </Button>
+            <Button icon={<LogoutOutlined />} onClick={handleLogout}>
+              退出
+            </Button>
+          </Space>
+        )}
       </AntHeader>
 
     </div>

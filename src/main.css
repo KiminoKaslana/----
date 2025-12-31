@@ -13,7 +13,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   
   /* 背景图设置 */
-  background: url('/images/120007222_p0.jpg');
+  background: url('/images/122995199_p1.png');
   background-repeat: no-repeat;
   background-position: center;
   background-size: cover;
@@ -23,4 +23,36 @@ body {
 
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+/* 移动端文件名自动滚动 */
+.file-name-marquee-container {
+  max-width: 60vw;
+  overflow: hidden;
+}
+
+.file-name-marquee {
+  display: inline-flex;
+}
+
+.file-name-marquee span {
+  white-space: nowrap;
+}
+
+.file-name-marquee-gap {
+  display: inline-block;
+  width: 100px;
+}
+
+.file-name-marquee--scroll {
+  animation: file-name-scroll 12s linear infinite;
+}
+
+@keyframes file-name-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { settingsApi } from '../services/api';
-import type { StorageSettings } from '../types';
+import { useNavigate } from 'react-router-dom';
+import { settingsApi, userManagementApi } from '../services/api';
+import type { StorageSettings, UserInfo } from '../types';
 import Header from '../components/Header';
-import { Layout, Card, Form, Input, Button, Alert, Typography, List, Spin } from 'antd';
-import { SaveOutlined, UndoOutlined, SettingOutlined, InfoCircleOutlined } from '@ant-design/icons';
+import { Layout, Card, Form, Input, Button, Alert, Typography, List, Spin, Space, Select, Popconfirm } from 'antd';
+import { SaveOutlined, UndoOutlined, SettingOutlined, InfoCircleOutlined, UserAddOutlined, KeyOutlined, DeleteOutlined, TeamOutlined } from '@ant-design/icons';
 
 const { Content } = Layout;
 const { Title } = Typography;
@@ -15,9 +16,20 @@ const Settings: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [users, setUsers] = useState<UserInfo[]>([]);
+  const [isUsersLoading, setIsUsersLoading] = useState(false);
+  const [userError, setUserError] = useState('');
+  const [userSuccess, setUserSuccess] = useState('');
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [deletingUsername, setDeletingUsername] = useState<string | null>(null);
+  const [createUserForm] = Form.useForm();
+  const [updatePasswordForm] = Form.useForm();
+  const navigate = useNavigate();
 
   useEffect(() => {
     loadSettings();
+    loadUsers();
   }, []);
 
   const loadSettings = async () => {
@@ -42,6 +54,27 @@ const Settings: React.FC = () => {
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const loadUsers = async () => {
+    setIsUsersLoading(true);
+    setUserError('');
+    try {
+      const response = await userManagementApi.listUsers();
+      if (response) {
+        setUsers(response);
+      } else {
+        setUserError('加载用户列表失败');
+      }
+    } catch (err: any) {
+      if (err.response?.status === 403) {
+        setUserError('您没有权限查看用户列表（仅限管理员）');
+      } else {
+        setUserError(err.message || '加载用户列表失败');
+      }
+    } finally {
+      setIsUsersLoading(false);
     }
   };
 
@@ -73,6 +106,83 @@ const Settings: React.FC = () => {
     }
   };
 
+  const handleCreateUser = async (values: { username: string; password: string; role: string }) => {
+    setIsCreatingUser(true);
+    setUserError('');
+    setUserSuccess('');
+    try {
+      const response = await userManagementApi.createUser({
+        Username: values.username,
+        Password: values.password,
+        Role: values.role,
+      });
+      if (response) {
+        setUserSuccess(`用户 ${values.username} 创建成功`);
+        createUserForm.resetFields();
+        loadUsers();
+      } else {
+        setUserError('创建用户失败');
+      }
+    } catch (err: any) {
+      if (err.response?.status === 403) {
+        setUserError('您没有权限创建用户（仅限管理员）');
+      } else {
+        setUserError(err.message || '创建用户失败');
+      }
+    } finally {
+      setIsCreatingUser(false);
+    }
+  };
+
+  const handleUpdatePassword = async (values: { username: string; newPassword: string }) => {
+    setIsUpdatingPassword(true);
+    setUserError('');
+    setUserSuccess('');
+    try {
+      const response = await userManagementApi.updatePassword({
+        username: values.username,
+        newPassword: values.newPassword,
+      });
+      if (response) {
+        setUserSuccess(`用户 ${values.username} 密码更新成功`);
+        updatePasswordForm.resetFields();
+      } else {
+        setUserError('更新密码失败');
+      }
+    } catch (err: any) {
+      if (err.response?.status === 403) {
+        setUserError('您没有权限更新用户密码（仅限管理员）');
+      } else {
+        setUserError(err.message || '更新密码失败');
+      }
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
+  const handleDeleteUser = async (username: string) => {
+    setDeletingUsername(username);
+    setUserError('');
+    setUserSuccess('');
+    try {
+      const response = await userManagementApi.deleteUser(username);
+      if (response) {
+        setUserSuccess(`用户 ${username} 删除成功`);
+        loadUsers();
+      } else {
+        setUserError('删除用户失败');
+      }
+    } catch (err: any) {
+      if (err.response?.status === 403) {
+        setUserError('您没有权限删除用户（仅限管理员）');
+      } else {
+        setUserError(err.message || '删除用户失败');
+      }
+    } finally {
+      setDeletingUsername(null);
+    }
+  };
+
   const handleReset = () => {
     if (settings) {
       form.setFieldsValue({
@@ -99,15 +209,15 @@ const Settings: React.FC = () => {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Header />
+      <Header onBack={() => navigate(-1)} />
       <Content style={{ padding: '24px', maxWidth: 1200, margin: '0 auto', width: '100%' }}>
         <Card>
           <Title level={3}>
             <SettingOutlined /> 存储配置
           </Title>
-          
-          {error && <Alert message={error} type="error" showIcon style={{ marginBottom: 16 }} />}
-          {success && <Alert message={success} type="success" showIcon style={{ marginBottom: 16 }} />}
+
+          {error && <Alert title={error} type="error" showIcon style={{ marginBottom: 16 }} />}
+          {success && <Alert title={success} type="success" showIcon style={{ marginBottom: 16 }} />}
 
           <Form
             form={form}
@@ -153,8 +263,8 @@ const Settings: React.FC = () => {
             </Form.Item>
           </Form>
 
-          <Card 
-            type="inner" 
+          <Card
+            type="inner"
             title={<><InfoCircleOutlined /> 注意事项</>}
             style={{ marginTop: 24 }}
           >
@@ -168,6 +278,119 @@ const Settings: React.FC = () => {
               ]}
               renderItem={(item) => <List.Item>{item}</List.Item>}
             />
+          </Card>
+
+          <Card
+            type="inner"
+            title={<><TeamOutlined /> 用户管理（管理员）</>}
+            style={{ marginTop: 24 }}
+          >
+            {userError && <Alert title={userError} type="error" showIcon style={{ marginBottom: 16 }} />}
+            {userSuccess && <Alert title={userSuccess} type="success" showIcon style={{ marginBottom: 16 }} />}
+
+            <Space orientation="vertical" style={{ width: '100%' }} size="large">
+              <Card type="inner" title={<><UserAddOutlined /> 创建新用户</>}>
+                <Form
+                  form={createUserForm}
+                  layout="inline"
+                  onFinish={handleCreateUser}
+                >
+                  <Form.Item
+                    label="用户名"
+                    name="username-create-user"
+                    rules={[{ required: true, message: '请输入用户名' }]}
+                  >
+                    <Input placeholder="例如: 千早爱音" />
+                  </Form.Item>
+                  <Form.Item
+                    label="密码"
+                    name="password"
+                    rules={[{ required: true, message: '请输入密码' }]}
+                  >
+                    <Input.Password placeholder="请输入密码" />
+                  </Form.Item>
+                  <Form.Item
+                    label="角色"
+                    name="role"
+                    initialValue="User"
+                    rules={[{ required: true, message: '请选择角色' }]}
+                  >
+                    <Select style={{ width: 140 }}>
+                      <Select.Option value="Admin">管理员</Select.Option>
+                      <Select.Option value="User">普通用户</Select.Option>
+                    </Select>
+                  </Form.Item>
+                  <Form.Item>
+                    <Button type="primary" htmlType="submit" loading={isCreatingUser}>
+                      创建
+                    </Button>
+                  </Form.Item>
+                </Form>
+              </Card>
+
+              <Card type="inner" title={<><KeyOutlined /> 修改用户密码</>}>
+                <Form
+                  form={updatePasswordForm}
+                  layout="inline"
+                  onFinish={handleUpdatePassword}
+                >
+                  <Form.Item
+                    label="用户名"
+                    name="username-update-password"
+                    rules={[{ required: true, message: '请输入用户名' }]}
+                  >
+                    <Input placeholder="要修改密码的用户名" />
+                  </Form.Item>
+                  <Form.Item
+                    label="新密码"
+                    name="newPassword"
+                    rules={[{ required: true, message: '请输入新密码' }]}
+                  >
+                    <Input.Password placeholder="请输入新密码" />
+                  </Form.Item>
+                  <Form.Item>
+                    <Button type="primary" htmlType="submit" loading={isUpdatingPassword}>
+                      更新密码
+                    </Button>
+                  </Form.Item>
+                </Form>
+              </Card>
+
+              <Card type="inner" title="用户列表">
+                <List
+                  loading={isUsersLoading}
+                  dataSource={users}
+                  locale={{ emptyText: '暂无用户' }}
+                  renderItem={(item) => (
+                    <List.Item
+                      actions={[
+                        <Popconfirm
+                          key="delete"
+                          title={`确定删除用户 ${item.username} 吗？`}
+                          onConfirm={() => handleDeleteUser(item.username)}
+                          okText="确定"
+                          cancelText="取消"
+                        >
+                          <Button
+                            type="link"
+                            icon={<DeleteOutlined />}
+                            loading={deletingUsername === item.username}
+                            danger
+                          >
+                            删除
+                          </Button>
+                        </Popconfirm>,
+                      ]}
+                    >
+                      <List.Item.Meta
+                        title={item.username}
+                        description={item.role ? `角色：${item.role}` : undefined}
+                      />
+                    </List.Item>
+                  )}
+                />
+              </Card>
+            </Space>
           </Card>
         </Card>
       </Content>
