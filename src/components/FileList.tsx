@@ -175,38 +175,6 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
     }
   }, [onNavigate]);
 
-  // 处理下载
-  const handleDownload = useCallback(async (e: React.MouseEvent, item: FileItem) => {
-    e.stopPropagation();
-
-    try {
-      // 使用 fetch 获取文件，然后创建 blob URL 强制下载
-      const response = await fetch(item.httpUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = item.name;
-      document.body.appendChild(link);
-      link.click();
-
-      // 清理
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('下载失败:', error);
-      // 如果 fetch 失败（如跨域），回退到直接下载
-      const link = document.createElement('a');
-      link.href = item.httpUrl;
-      link.download = item.name;
-      link.target = '_blank';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  }, []);
-
   // 关闭媒体播放器
   const handleClosePlayer = useCallback(() => {
     setMediaPlayerVisible(false);
@@ -280,7 +248,11 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
             type="link"
             icon={<DownloadOutlined />}
             size="small"
-            onClick={(e) => handleDownload(e, record)}
+            href={record.httpUrl}
+            download
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
           >
             下载
           </Button>
@@ -337,7 +309,11 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
                 type="link"
                 icon={<DownloadOutlined />}
                 size="small"
-                onClick={(e) => handleDownload(e, record)}
+                href={record.httpUrl}
+                download
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
               >
                 下载
               </Button>
@@ -359,7 +335,7 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
         },
       },
     ];
-  }, [handleDownload, onDelete, isMobile]);
+  }, [onDelete, isMobile]);
 
   // 表格行配置
   const rowConfig: TableProps<FileItem>['onRow'] = useCallback((record: any) => ({

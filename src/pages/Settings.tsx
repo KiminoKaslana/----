@@ -297,7 +297,7 @@ const Settings: React.FC = () => {
                 >
                   <Form.Item
                     label="用户名"
-                    name="username-create-user"
+                    name="username"
                     rules={[{ required: true, message: '请输入用户名' }]}
                   >
                     <Input placeholder="例如: 千早爱音" />
@@ -336,7 +336,7 @@ const Settings: React.FC = () => {
                 >
                   <Form.Item
                     label="用户名"
-                    name="username-update-password"
+                    name="username"
                     rules={[{ required: true, message: '请输入用户名' }]}
                   >
                     <Input placeholder="要修改密码的用户名" />
