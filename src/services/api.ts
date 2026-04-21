@@ -1,31 +1,17 @@
-import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import axios, { AxiosError } from 'axios';
 import type { ApiResponse, LoginRequest, LoginResponse, UserInfo, DirectoryContent, StorageSettings, SubtitleTrack } from '../types';
 
 const api = axios.create({
   baseURL: '/',
   timeout: 10000,
+  withCredentials: true,
 });
-
-// 请求拦截器 - 添加 token
-api.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('token');
-    if (token && config.headers) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
-  }
-);
 
 // 响应拦截器 - 处理错误
 api.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401) {
-      localStorage.removeItem('token');
+    if (error.response?.status === 401 && window.location.pathname !== '/login') {
       window.location.href = '/login';
     }
     return Promise.reject(error);
