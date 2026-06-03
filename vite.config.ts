@@ -7,11 +7,13 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'https://nas.dcgames.work',
+        //target: 'https://nas.dcgames.work',
+        target: 'http://localhost:5000',
         changeOrigin: true
       },
       '/files': {
-        target: 'https://nas.dcgames.work',
+        //target: 'https://nas.dcgames.work',
+        target: 'http://localhost:5000',
         changeOrigin: true
       }
     }

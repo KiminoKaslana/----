@@ -26,7 +26,7 @@ const Header: React.FC<HeaderProps> = ({
   onReload,
   canGoBack = true
 }) => {
-  const { user, logout } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -106,15 +106,19 @@ const Header: React.FC<HeaderProps> = ({
           >
             返回上级
           </Button>
-          <Button type="primary" loading={isUploading} onClick={handleUploadClick}>
-            上传文件
-          </Button>
-          <input
-            type="file"
-            ref={fileInputRef}
-            style={{ display: 'none' }}
-            onChange={handleFileChange}
-          />
+          {isAdmin && (
+            <>
+              <Button type="primary" loading={isUploading} onClick={handleUploadClick}>
+                上传文件
+              </Button>
+              <input
+                type="file"
+                ref={fileInputRef}
+                style={{ display: 'none' }}
+                onChange={handleFileChange}
+              />
+            </>
+          )}
           <Button
             icon={<ReloadOutlined />}
             onClick={onReload}
@@ -141,9 +145,11 @@ const Header: React.FC<HeaderProps> = ({
                 {user.username}
               </span>
             )}
-            <Button icon={<SettingOutlined />} onClick={handleSettings}>
-              设置
-            </Button>
+            {isAdmin && (
+              <Button icon={<SettingOutlined />} onClick={handleSettings}>
+                设置
+              </Button>
+            )}
             <Button icon={<LogoutOutlined />} onClick={handleLogout}>
               退出
             </Button>

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { settingsApi, userManagementApi } from '../services/api';
 import type { StorageSettings, UserInfo } from '../types';
 import Header from '../components/Header';
-import { Layout, Card, Form, Input, Button, Alert, Typography, List, Spin, Space, Select, Popconfirm } from 'antd';
+import { Layout, Card, Form, Input, Button, Alert, Typography, List, Spin, Space, Select, Switch, Popconfirm } from 'antd';
 import { SaveOutlined, UndoOutlined, SettingOutlined, InfoCircleOutlined, UserAddOutlined, KeyOutlined, DeleteOutlined, TeamOutlined } from '@ant-design/icons';
 
 const { Content } = Layout;
@@ -42,6 +42,8 @@ const Settings: React.FC = () => {
         form.setFieldsValue({
           rootPath: response.data.rootPath,
           httpBaseUrl: response.data.httpBaseUrl,
+          useHostBaseUrl: response.data.useHostBaseUrl,
+          hostBaseUrlProtocol: response.data.hostBaseUrlProtocol,
         });
       } else {
         setError(response.message || '加载配置失败');
@@ -78,7 +80,7 @@ const Settings: React.FC = () => {
     }
   };
 
-  const handleSave = async (values: { rootPath: string; httpBaseUrl: string }) => {
+  const handleSave = async (values: { rootPath: string; httpBaseUrl: string; useHostBaseUrl: boolean; hostBaseUrlProtocol: string }) => {
     setIsSaving(true);
     setError('');
     setSuccess('');
@@ -87,6 +89,8 @@ const Settings: React.FC = () => {
       const response = await settingsApi.updateStorage({
         rootPath: values.rootPath,
         httpBaseUrl: values.httpBaseUrl,
+        useHostBaseUrl: values.useHostBaseUrl,
+        hostBaseUrlProtocol: values.hostBaseUrlProtocol,
       });
       if (response.success && response.data) {
         setSettings(response.data);
@@ -188,6 +192,8 @@ const Settings: React.FC = () => {
       form.setFieldsValue({
         rootPath: settings.rootPath,
         httpBaseUrl: settings.httpBaseUrl,
+        useHostBaseUrl: settings.useHostBaseUrl,
+        hostBaseUrlProtocol: settings.hostBaseUrlProtocol,
       });
       setError('');
       setSuccess('');
@@ -240,6 +246,27 @@ const Settings: React.FC = () => {
               extra="通过 Nginx 或其他 Web 服务器提供的文件访问地址"
             >
               <Input placeholder="例如: http://localhost:8080/files" size="large" />
+            </Form.Item>
+
+            <Form.Item
+              label="跟随 Host 地址"
+              name="useHostBaseUrl"
+              valuePropName="checked"
+              extra="开启后，文件清单中的 URL 将使用当前访问的 Host 地址，而非固定的 HTTP 地址前缀"
+            >
+              <Switch />
+            </Form.Item>
+
+            <Form.Item
+              label="Host 协议头"
+              name="hostBaseUrlProtocol"
+              rules={[{ required: true, message: '请选择协议头' }]}
+              extra={'当"跟随 Host 地址"开启时，使用此协议头拼接文件 URL'}
+            >
+              <Select placeholder="请选择协议头" size="large" style={{ width: 200 }}>
+                <Select.Option value="http">http://</Select.Option>
+                <Select.Option value="https">https://</Select.Option>
+              </Select>
             </Form.Item>
 
             <Form.Item>

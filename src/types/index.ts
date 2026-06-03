@@ -45,6 +45,8 @@ export interface DirectoryContent {
 export interface StorageSettings {
   rootPath: string;
   httpBaseUrl: string;
+  useHostBaseUrl: boolean;
+  hostBaseUrlProtocol: string;
 }
 
 // 字幕相关

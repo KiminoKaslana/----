@@ -4,6 +4,7 @@ import type { UserInfo } from '../types';
 
 interface AuthContextType {
   user: UserInfo | null;
+  isAdmin: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
   isLoading: boolean;
@@ -55,12 +56,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  const isAdmin = user?.role === 'Admin';
+
   const logout = () => {
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isLoading }}>
+    <AuthContext.Provider value={{ user, isAdmin, login, logout, isLoading }}>
       {children}
     </AuthContext.Provider>
   );

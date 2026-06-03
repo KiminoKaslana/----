@@ -20,7 +20,8 @@ const Login: React.FC = () => {
       await login(values.username, values.password);
       navigate('/');
     } catch (err: any) {
-      setError(err.message || '登录失败，请检查用户名和密码');
+      console.error(err);
+      setError('登录失败，请检查用户名和密码');
     } finally {
       setIsLoading(false);
     }

@@ -23,7 +23,7 @@ const App: React.FC = () => {
           <Route
             path="/settings"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireAdmin>
                 <Settings />
               </ProtectedRoute>
             }
