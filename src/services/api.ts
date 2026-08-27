@@ -38,9 +38,9 @@ export const authApi = {
 
 // 文件管理接口
 export const filesApi = {
-  getDirectory: async (path: string = '') => {
+  getDirectory: async (path: string = '', page: number = 1, pageSize: number = 50) => {
     const response = await api.get<ApiResponse<DirectoryContent>>('/api/files', {
-      params: { path },
+      params: { path, page, pageSize },
     });
     return response.data;
   },

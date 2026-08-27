@@ -39,6 +39,12 @@ export interface DirectoryContent {
   currentPath: string;
   parentPath: string | null;
   items: FileItem[];
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  totalFolders: number;
+  totalFiles: number;
+  totalSize: number;
 }
 
 // 存储配置

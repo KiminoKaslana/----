@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
-import { Table, Button, Empty, Space, Typography, Grid } from 'antd';
+import { Table, Button, Empty, Space, Typography, Grid, Pagination } from 'antd';
 import {
   DownloadOutlined,
   FolderOutlined,
@@ -25,6 +25,13 @@ const { Text } = Typography;
 
 interface FileListProps {
   items: FileItem[];
+  totalItems?: number;
+  totalFolders?: number;
+  totalFiles?: number;
+  totalSize?: number;
+  currentPage?: number;
+  pageSize?: number;
+  onPageChange?: (page: number, pageSize: number) => void;
   onNavigate: (path: string) => void;
   onDelete?: (file: FileItem) => void;
 }
@@ -151,7 +158,18 @@ const getFileIcon = (filename: string, isDirectory: boolean) => {
   return <FileOutlined style={{ ...iconStyle, color: '#8c8c8c' }} />;
 };
 
-const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
+const FileList: React.FC<FileListProps> = ({
+  items,
+  totalItems,
+  totalFolders,
+  totalFiles,
+  totalSize,
+  currentPage,
+  pageSize,
+  onPageChange,
+  onNavigate,
+  onDelete
+}) => {
   const [mediaPlayerVisible, setMediaPlayerVisible] = useState(false);
   const [currentMedia, setCurrentMedia] = useState<MediaState | null>(null);
   const screens = Grid.useBreakpoint();
@@ -183,15 +201,15 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
 
   // 计算统计信息
   const stats = useMemo(() => {
-    const totalItems = items.length;
-    const folderCount = items.filter(item => item.isDirectory).length;
-    const fileCount = items.filter(item => !item.isDirectory).length;
-    const totalSize = items
+    const itemCount = totalItems ?? items.length;
+    const folderCount = totalFolders ?? items.filter(item => item.isDirectory).length;
+    const fileCount = totalFiles ?? items.filter(item => !item.isDirectory).length;
+    const size = totalSize ?? items
       .filter(item => !item.isDirectory)
       .reduce((sum, item) => sum + item.size, 0);
 
-    return { totalItems, folderCount, fileCount, totalSize };
-  }, [items]);
+    return { totalItems: itemCount, folderCount, fileCount, totalSize: size };
+  }, [items, totalItems, totalFolders, totalFiles, totalSize]);
 
   // 表格列配置
   const columns: ColumnsType<FileItem> = useMemo(() => {
@@ -345,19 +363,41 @@ const FileList: React.FC<FileListProps> = ({ items, onNavigate, onDelete }) => {
 
   // 表格底部统计
   const tableFooter = useCallback(() => (
-    <Space style={{ width: '100%', justifyContent: 'space-between', padding: '0 10px' }}>
-      <Text type="secondary">
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: isMobile ? '1fr' : '1fr auto 1fr',
+      alignItems: 'center',
+      gap: '12px',
+      padding: '0 10px'
+    }}>
+      <Text type="secondary" style={{ textAlign: isMobile ? 'center' : 'left' }}>
         共 {stats.totalItems} 项
         {stats.folderCount > 0 && ` (${stats.folderCount} 个文件夹`}
         {stats.fileCount > 0 && `${stats.folderCount > 0 ? ', ' : ' ('}${stats.fileCount} 个文件)`}
       </Text>
-      {stats.totalSize > 0 && (
-        <Text type="secondary">
-          总大小: {formatSize(stats.totalSize)}
-        </Text>
+      {onPageChange && currentPage && pageSize && (
+        <Pagination
+          current={currentPage}
+          pageSize={pageSize}
+          total={stats.totalItems}
+          showSizeChanger
+          showQuickJumper
+          simple={isMobile}
+          pageSizeOptions={[20, 50, 100, 200]}
+          showTotal={(total, range) => `${range[0]}-${range[1]} / ${total} 项`}
+          onChange={onPageChange}
+          style={{ justifySelf: 'center' }}
+        />
       )}
-    </Space>
-  ), [stats]);
+      <span style={{ textAlign: isMobile ? 'center' : 'right' }}>
+        {stats.totalSize > 0 && (
+          <Text type="secondary">
+            总大小: {formatSize(stats.totalSize)}
+          </Text>
+        )}
+      </span>
+    </div>
+  ), [currentPage, isMobile, onPageChange, pageSize, stats]);
 
   return (
     <div>

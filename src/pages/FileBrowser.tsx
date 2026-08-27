@@ -13,18 +13,20 @@ const FileBrowser: React.FC = () => {
   const [content, setContent] = useState<DirectoryContent | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(50);
 
   const currentPath = searchParams.get('path') || '';
 
   useEffect(() => {
-    loadDirectory(currentPath);
-  }, [currentPath]);
+    loadDirectory(currentPath, currentPage, pageSize);
+  }, [currentPath, currentPage, pageSize]);
 
-  const loadDirectory = async (path: string) => {
+  const loadDirectory = async (path: string, page: number = currentPage, size: number = pageSize) => {
     setIsLoading(true);
     setError('');
     try {
-      const response = await filesApi.getDirectory(path);
+      const response = await filesApi.getDirectory(path, page, size);
       if (response.success && response.data) {
         setContent(response.data);
       } else {
@@ -38,13 +40,20 @@ const FileBrowser: React.FC = () => {
   };
 
   const handleNavigate = (path: string) => {
+    setCurrentPage(1);
     setSearchParams({ path });
   };
 
   const handleBack = () => {
     if (content && content.parentPath !== null) {
+      setCurrentPage(1);
       setSearchParams({ path: content.parentPath || '' });
     }
+  };
+
+  const handlePageChange = (page: number, size: number) => {
+    setCurrentPage(page);
+    setPageSize(size);
   };
 
   const handleDelete = async (file: { path: string; name: string }) => {
@@ -52,7 +61,11 @@ const FileBrowser: React.FC = () => {
       const res = await filesApi.deleteFile(file.path);
       if (res) {
         message.success('删除成功');
-        loadDirectory(currentPath);
+        if (content && content.items.length === 1 && currentPage > 1) {
+          setCurrentPage(currentPage - 1);
+        } else {
+          loadDirectory(currentPath, currentPage, pageSize);
+        }
       } else {
         message.error('删除失败');
       }
@@ -89,7 +102,18 @@ const FileBrowser: React.FC = () => {
             }
           />
         ) : content ? (
-          <FileList items={content.items} onNavigate={handleNavigate} onDelete={handleDelete} />
+          <FileList
+            items={content.items}
+            totalItems={content.totalItems}
+            totalFolders={content.totalFolders}
+            totalFiles={content.totalFiles}
+            totalSize={content.totalSize}
+            currentPage={content.page}
+            pageSize={content.pageSize}
+            onPageChange={handlePageChange}
+            onNavigate={handleNavigate}
+            onDelete={handleDelete}
+          />
         ) : null}
       </Content>
     </Layout>
