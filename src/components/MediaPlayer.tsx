@@ -3,6 +3,7 @@ import { Modal, message, Spin, Drawer, List, Button, Space } from 'antd';
 import { UnorderedListOutlined, SubnodeOutlined } from '@ant-design/icons';
 import Artplayer from 'artplayer';
 import { filesApi } from '../services/api';
+import { prioritizeSubtitleMatches } from '../utils/subtitleMatching';
 import type { SubtitleTrack, FileItem, MediaState } from '../types';
 
 //此导入方法非常重要！！！必须导入index.js文件，才能正确使用插件。此包的配置可能存在问题。
@@ -56,18 +57,14 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
     }, [currentEpisode]);
 
     const getSubtitles = async (fileItem: FileItem): Promise<SubtitleTrack[]> => {
-        // 如果当前 state 中已经有字幕并且是同一个文件，直接复用
-        if (subtitleTracks.length !== 0 && fileItem.name === media.file.name) {
-            return subtitleTracks;
-        }
-
         // 获取视频文件的基础名称（不含扩展名）
         const videoBaseName = fileItem.name.split('.').slice(0, -1).join('.');
         // 常见字幕扩展名
         const subtitleExtensions = ['.srt', '.ass', '.ssa', '.vtt', '.sub'];
 
-        // 查找同名字幕文件
+        // 按后缀收集全部字幕，同名字幕用于自动加载，其余字幕供手动选择
         const existingSubtitles: SubtitleTrack[] = [];
+        const manualSubtitles: SubtitleTrack[] = [];
         availableFiles.forEach((file, index) => {
             if (file.isDirectory) {
                 return;
@@ -75,64 +72,64 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
             const fileBaseName = file.name.split('.').slice(0, -1).join('.');
             const fileExt = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
 
-            //console.log(`检查文件: ${file.name}, 基础名: ${fileBaseName}, 扩展名: ${fileExt}`);
-
-            // 检查是否是以视频名开头的字幕文件
-            if (fileBaseName.startsWith(videoBaseName) && subtitleExtensions.includes(fileExt)) {
-
-                // 尝试从文件名中提取语言信息（例如: movie.chi.srt, movie.eng.srt）
-                const nameParts = fileBaseName.replace(videoBaseName, '').split('.');
-                const language = nameParts.find(part => part.length === 2 || part.length === 3) || 'unknown';
-
-                existingSubtitles.push({
-                    index: index,
-                    language: language,
-                    title: file.name.replace(/\.[^.]+$/, '').replace(videoBaseName, '').replace(/^\./, '') || language,
-                    codec: fileExt.substring(1), // 移除点号
-                    httpUrl: file.httpUrl,
-                    filePath: file.path
-                });
+            if (!subtitleExtensions.includes(fileExt)) {
+                return;
             }
 
+            const isMatched = !!videoBaseName && fileBaseName.startsWith(videoBaseName);
+            // 尝试从文件名中提取语言信息（例如: movie.chi.srt, movie.eng.srt）
+            const nameParts = (isMatched ? fileBaseName.slice(videoBaseName.length) : fileBaseName).split('.');
+            const language = nameParts.find(part => part.length === 2 || part.length === 3) || 'unknown';
+            const track: SubtitleTrack = {
+                index,
+                language,
+                title: isMatched
+                    ? fileBaseName.slice(videoBaseName.length).replace(/^\./, '') || file.name
+                    : file.name,
+                codec: fileExt.substring(1), // 移除点号
+                httpUrl: file.httpUrl,
+                filePath: file.path,
+            };
+
+            (isMatched ? existingSubtitles : manualSubtitles).push(track);
         });
+
+        const rankedManualSubtitles = prioritizeSubtitleMatches(fileItem.name, manualSubtitles);
+        setSubtitleTracks([...existingSubtitles, ...rankedManualSubtitles]);
 
         // 如果找到同名字幕,直接使用
         if (existingSubtitles.length > 0) {
-            setSubtitleTracks(existingSubtitles);
             console.log(`找到 ${existingSubtitles.length} 个同名字幕文件`);
             message.success(`找到 ${existingSubtitles.length} 个字幕文件`);
             return existingSubtitles;
         }
 
         // 否则尝试从视频文件中提取字幕
-        const needsSubtitleExtraction = /\.(mkv|mp4|avi)$/i.test(media.file.name);
+        const needsSubtitleExtraction = /\.(mkv|mp4|avi)$/i.test(fileItem.name);
 
         if (needsSubtitleExtraction) {
             setIsLoadingSubtitle(true);
             try {
                 message.info('正在提取字幕，请稍候...');
-                const response = await filesApi.getSubtitles(media.file.path);
+                const response = await filesApi.getSubtitles(fileItem.path);
                 if (response.success && response.data && response.data.length > 0) {
                     const tracks = response.data as SubtitleTrack[];
-                    setSubtitleTracks(tracks);
+                    setSubtitleTracks(prioritizeSubtitleMatches(fileItem.name, [...tracks, ...manualSubtitles]));
                     message.success(`已提取 ${tracks.length} 个字幕轨道`);
                     return tracks;
                 } else {
                     message.info('未找到字幕轨道');
-                    setSubtitleTracks([]);
                     return [];
                 }
             } catch (error) {
                 console.error('字幕提取失败:', error);
                 message.error('字幕提取失败，将使用普通播放');
-                setSubtitleTracks([]);
             } finally {
                 setIsLoadingSubtitle(false);
             }
         }
 
-        // 非支持格式文件，或未能提取字幕的情况
-        setSubtitleTracks([]);
+        // 未匹配或提取到字幕时不自动加载，仍保留手动可选的字幕列表
         return [];
     }
 
@@ -228,6 +225,8 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
                 url: tracks[0].httpUrl,
             };
             setCurrentSubtitle(tracks[0]);
+        } else {
+            setCurrentSubtitle(null);
         }
 
         // 在播放按钮左侧添加上一集按钮
@@ -287,8 +286,10 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
         if (tracks.length > 0) {
             console.log('设置字幕轨道:', tracks[0]);
             playerRef.current.subtitle.url = tracks[0].httpUrl;
+            playerRef.current.subtitle.show = true;
             setCurrentSubtitle(tracks[0]);
         } else {
+            playerRef.current.subtitle.show = false;
             setCurrentSubtitle(null);
         }
 
@@ -448,7 +449,9 @@ const MediaPlayer: React.FC<MediaPlayerProps> = ({
                 <List
                     dataSource={[offSubtitleTrack, ...subtitleTracks]}
                     renderItem={(subtitle) => {
-                        const isActive = subtitle.httpUrl === currentSubtitle?.httpUrl;
+                        const isActive = subtitle.httpUrl
+                            ? subtitle.httpUrl === currentSubtitle?.httpUrl
+                            : currentSubtitle === null;
                         return (
                             <List.Item
                                 onClick={() => handleSelectSubtitle(subtitle)}

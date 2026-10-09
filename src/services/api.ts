@@ -63,6 +63,7 @@ export const filesApi = {
   uploadFile: async (path: string, file: File) => {
     const response = await api.put<ApiResponse<null>>(`/files/${encodeURIComponent(path)}`, file,
       {
+        timeout: 0,
         headers: {
           'Content-Type': file.type || 'application/octet-stream',
         },
